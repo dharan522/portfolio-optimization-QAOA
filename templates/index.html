@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuantumAlpha — Hybrid Portfolio Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+
+<!-- ── NOISE OVERLAY ── -->
+<div class="noise"></div>
+
+<!-- ── HEADER ── -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="18" stroke="var(--accent)" stroke-width="1.5"/>
+          <path d="M10 20 Q20 8 30 20 Q20 32 10 20Z" fill="var(--accent)" opacity="0.3"/>
+          <circle cx="20" cy="20" r="4" fill="var(--accent)"/>
+          <circle cx="10" cy="20" r="2.5" fill="var(--accent-dim)"/>
+          <circle cx="30" cy="20" r="2.5" fill="var(--accent-dim)"/>
+          <line x1="10" y1="20" x2="30" y2="20" stroke="var(--accent-dim)" stroke-width="0.8" stroke-dasharray="3 2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-name">QuantumAlpha</div>
+        <div class="logo-sub">Hybrid Portfolio Intelligence</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" data-view="optimizer">Optimizer</button>
+      <button class="nav-btn" data-view="analysis">Analysis</button>
+      <button class="nav-btn" data-view="quantum">Quantum</button>
+      <button class="nav-btn" data-view="compare">Compare</button>
+    </nav>
+    <div class="header-badge">
+      <span class="pulse-dot"></span>
+      Simulator Active
+    </div>
+  </div>
+</header>
+
+<!-- ── HERO TICKER ── -->
+<div class="ticker-strip">
+  <div class="ticker-inner" id="tickerInner"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW: OPTIMIZER
+══════════════════════════════════════════ -->
+<main class="main" id="view-optimizer">
+
+  <!-- Intro Section -->
+  <section class="hero-section">
+    <div class="hero-text">
+      <div class="tag-line">Multi-Objective · QUBO · Variational Circuits</div>
+      <h1 class="hero-title">Quantum-Classical<br><em>Portfolio Optimization</em></h1>
+      <p class="hero-desc">
+        Solving the constrained Markowitz problem using both classical convex solvers 
+        and QAOA-inspired variational circuits running on a quantum simulator.
+      </p>
+    </div>
+    <div class="hero-formula">
+      <div class="formula-card">
+        <div class="formula-label">Objective Function</div>
+        <div class="formula-body">
+          min <span class="f-var">λ</span>·<span class="f-var">w</span>ᵀΣ<span class="f-var">w</span> − (1−<span class="f-var">λ</span>)·<span class="f-var">μ</span>ᵀ<span class="f-var">w</span> + <span class="f-var">α</span>·HHI(<span class="f-var">w</span>)
+        </div>
+        <div class="formula-label" style="margin-top:12px">Subject To</div>
+        <div class="formula-constraints">
+          <div>‖<span class="f-var">w</span>‖₁ = <span class="f-var">B</span>  · · · Budget</div>
+          <div>‖<span class="f-var">x</span>‖₀ ≤ <span class="f-var">K</span>  · · · Cardinality</div>
+          <div><span class="f-var">σ</span>(<span class="f-var">w</span>) ≤ <span class="f-var">σ</span>_max · · Risk Cap</div>
+          <div><span class="f-var">μ</span>(<span class="f-var">w</span>) ≥ <span class="f-var">r</span>_min · · Return Floor</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Control Panel + Charts -->
+  <section class="workspace">
+    <!-- LEFT: Controls -->
+    <div class="panel controls-panel">
+      <div class="panel-header">
+        <span class="panel-icon">⚙</span>
+        <span>Optimization Parameters</span>
+      </div>
+
+      <div class="param-group">
+        <label class="param-label">
+          Risk Aversion λ
+          <span class="param-val" id="val-ra">0.50</span>
+        </label>
+        <input type="range" class="slider" id="risk_aversion" min="0" max="1" step="0.01" value="0.5">
+        <div class="slider-desc">0 = max return · 1 = min risk</div>
+      </div>
+
+      <div class="param-group">
+        <label class="param-label">
+          Max Assets (K)
+          <span class="param-val" id="val-k">5</span>
+        </label>
+        <input type="range" class="slider" id="max_assets" min="2" max="8" step="1" value="5">
+        <div class="slider-desc">Cardinality constraint</div>
+      </div>
+
+      <div class="param-group">
+        <label class="param-label">
+          Risk Threshold σ_max
+          <span class="param-val" id="val-risk">0.25</span>
+        </label>
+        <input type="range" class="slider" id="max_risk" min="0.05" max="0.5" step="0.01" value="0.25">
+        <div class="slider-desc">Max portfolio volatility</div>
+      </div>
+
+      <div class="param-group">
+        <label class="param-label">
+          Min Return r_min
+          <span class="param-val" id="val-ret">0.08</span>
+        </label>
+        <input type="range" class="slider" id="min_return" min="0.02" max="0.25" step="0.01" value="0.08">
+        <div class="slider-desc">Annual return floor</div>
+      </div>
+
+      <div class="param-group">
+        <label class="param-label">
+          Transaction Cost
+          <span class="param-val" id="val-tc">0.10%</span>
+        </label>
+        <input type="range" class="slider" id="transaction_cost" min="0" max="0.02" step="0.001" value="0.001">
+        <div class="slider-desc">Per-weight penalty</div>
+      </div>
+
+      <div class="param-group">
+        <label class="param-label">
+          Universe Size n
+          <span class="param-val" id="val-n">6</span>
+        </label>
+        <input type="range" class="slider" id="n_assets" min="4" max="10" step="1" value="6">
+        <div class="slider-desc">Number of assets to consider</div>
+      </div>
+
+      <div class="method-selector">
+        <div class="method-label">Solver Method</div>
+        <div class="method-btns">
+          <button class="method-btn active" id="btn-classical" onclick="setMethod('classical')">
+            <span class="method-icon">∇</span>
+            Classical
+          </button>
+          <button class="method-btn" id="btn-quantum" onclick="setMethod('quantum')">
+            <span class="method-icon">⟨ψ|</span>
+            Quantum
+          </button>
+        </div>
+      </div>
+
+      <div class="quantum-extra" id="quantumExtra" style="display:none">
+        <div class="param-group">
+          <label class="param-label">QAOA Layers p <span class="param-val" id="val-layers">2</span></label>
+          <input type="range" class="slider" id="n_layers" min="1" max="4" step="1" value="2">
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="runOptimize()">
+        <span id="runBtnText">▶  Run Optimization</span>
+        <div class="btn-loader" id="btnLoader" style="display:none"></div>
+      </button>
+    </div>
+
+    <!-- CENTER: Results -->
+    <div class="center-col">
+      <!-- Metrics row -->
+      <div class="metrics-row" id="metricsRow">
+        <div class="metric-card" id="mc-return">
+          <div class="metric-label">Expected Return</div>
+          <div class="metric-val">—</div>
+          <div class="metric-sub">Annualised μ</div>
+        </div>
+        <div class="metric-card" id="mc-risk">
+          <div class="metric-label">Portfolio Risk</div>
+          <div class="metric-val">—</div>
+          <div class="metric-sub">Volatility σ</div>
+        </div>
+        <div class="metric-card" id="mc-sharpe">
+          <div class="metric-label">Sharpe Ratio</div>
+          <div class="metric-val">—</div>
+          <div class="metric-sub">μ / σ</div>
+        </div>
+        <div class="metric-card" id="mc-div">
+          <div class="metric-label">Diversification</div>
+          <div class="metric-val">—</div>
+          <div class="metric-sub">1 − HHI</div>
+        </div>
+      </div>
+
+      <!-- Allocation chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>Asset Allocation</span>
+          <span class="chart-tag" id="methodTag">—</span>
+        </div>
+        <div class="donut-row">
+          <div class="donut-wrap"><canvas id="donutChart" width="220" height="220"></canvas></div>
+          <div class="legend" id="allocLegend"></div>
+        </div>
+      </div>
+
+      <!-- Convergence chart -->
+      <div class="chart-card">
+        <div class="chart-header"><span>Convergence History</span></div>
+        <canvas id="convergenceChart" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- RIGHT: Asset table -->
+    <div class="panel right-panel">
+      <div class="panel-header">
+        <span class="panel-icon">◈</span>
+        <span>Asset Universe</span>
+      </div>
+      <div class="asset-table" id="assetTable">
+        <!-- filled by JS -->
+      </div>
+      <div class="panel-header" style="margin-top:16px">
+        <span class="panel-icon">⟨</span>
+        <span>Correlation Matrix</span>
+      </div>
+      <div id="corrMatrix"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════════════════════════════════════
+     VIEW: ANALYSIS
+══════════════════════════════════════════ -->
+<main class="main hidden" id="view-analysis">
+  <section class="workspace single-col">
+    <div class="full-panel">
+      <div class="panel-header"><span class="panel-icon">◉</span><span>Efficient Frontier</span></div>
+      <p class="panel-desc">
+        The Markowitz efficient frontier represents all optimal risk-return tradeoffs.
+        Red dot = current classical solution · Blue dot = quantum solution.
+      </p>
+      <canvas id="frontierChart" height="300"></canvas>
+      <button class="run-btn secondary" style="margin-top:20px" onclick="loadFrontier()">Compute Frontier</button>
+    </div>
+    <div class="two-col">
+      <div class="full-panel">
+        <div class="panel-header"><span class="panel-icon">≡</span><span>Mathematical Formulation</span></div>
+        <div class="math-doc" id="mathDoc"></div>
+      </div>
+      <div class="full-panel">
+        <div class="panel-header"><span class="panel-icon">◎</span><span>Constraint Status</span></div>
+        <div id="constraintStatus" class="constraint-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════════════════════════════════════
+     VIEW: QUANTUM
+══════════════════════════════════════════ -->
+<main class="main hidden" id="view-quantum">
+  <section class="workspace single-col">
+    <div class="full-panel">
+      <div class="panel-header"><span class="panel-icon">⟨ψ|</span><span>QUBO / Ising Formulation</span></div>
+      <p class="panel-desc">
+        The portfolio problem is mapped to a Quadratic Unconstrained Binary Optimization (QUBO) form,
+        then translated to an Ising Hamiltonian for quantum circuit execution.
+      </p>
+      <div class="qubo-vis" id="quboVis"></div>
+      <button class="run-btn secondary" onclick="loadQUBO()">Generate QUBO Matrix</button>
+    </div>
+    <div class="full-panel" style="margin-top:20px">
+      <div class="panel-header"><span class="panel-icon">∿</span><span>Circuit Architecture</span></div>
+      <div class="circuit-diagram" id="circuitDiagram">
+        <div class="circuit-placeholder">Run the Quantum optimizer first to visualise the circuit.</div>
+      </div>
+    </div>
+    <div class="full-panel" style="margin-top:20px">
+      <div class="panel-header"><span class="panel-icon">⊞</span><span>Ising Energy Landscape</span></div>
+      <canvas id="energyChart" height="220"></canvas>
+    </div>
+  </section>
+</main>
+
+<!-- ══════════════════════════════════════════
+     VIEW: COMPARE
+══════════════════════════════════════════ -->
+<main class="main hidden" id="view-compare">
+  <section class="workspace single-col">
+    <div class="full-panel">
+      <div class="panel-header"><span class="panel-icon">⇌</span><span>Classical vs Quantum Comparison</span></div>
+      <p class="panel-desc">
+        Head-to-head performance metrics, convergence, and a critical evaluation 
+        of quantum advantage for this problem scale.
+      </p>
+      <button class="run-btn" onclick="runComparison()">
+        <span id="compareText">⇌  Run Full Comparison</span>
+        <div class="btn-loader" id="compareLoader" style="display:none"></div>
+      </button>
+    </div>
+
+    <div class="compare-grid" id="compareGrid" style="display:none">
+      <div class="compare-col classical-col">
+        <div class="compare-header">Classical (SLSQP)</div>
+        <div id="classicalMetrics"></div>
+      </div>
+      <div class="compare-col vs-col">VS</div>
+      <div class="compare-col quantum-col">
+        <div class="compare-header">Quantum (QAOA)</div>
+        <div id="quantumMetrics"></div>
+      </div>
+    </div>
+
+    <div class="full-panel" id="radarPanel" style="display:none;margin-top:20px">
+      <div class="panel-header"><span>Multi-Metric Radar</span></div>
+      <canvas id="radarChart" height="300"></canvas>
+    </div>
+
+    <div class="full-panel advantage-panel" id="advantagePanel" style="display:none;margin-top:20px">
+      <div class="panel-header"><span class="panel-icon">⚠</span><span>Quantum Advantage Analysis</span></div>
+      <div id="advantageText" class="advantage-text"></div>
+    </div>
+
+    <div class="full-panel" id="scalePanel" style="display:none;margin-top:20px">
+      <div class="panel-header"><span>Scalability Analysis</span></div>
+      <canvas id="scaleChart" height="200"></canvas>
+    </div>
+  </section>
+</main>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
